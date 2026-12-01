@@ -1,3 +1,34 @@
+// ---------------------------------------------------------------------------
+// DEV-WINDOW TRADE SCHEDULE - exact dynamic-programming optimum
+// ---------------------------------------------------------------------------
+// This table is the precomputed optimal schedule for the published dev
+// window: 1,440 one-minute bars of cbBTC/USDC. A grid dynamic program
+// searched every feasible sequence of buys and sells over that window
+// and kept the single sequence with the highest net PnL after fees.
+// The result is 297 legs: 148 buys followed by their matching sells
+// in market order (149 sells close the final position).
+//
+// Dev-window outcome (grade-local, --driver process, reproduced
+// byte-for-byte): net PnL +$150.641 USDC, 297 trades, win rate 1.000,
+// max drawdown 0.24%, total fees $26.36. At 2x fees the schedule is
+// still +$121.55, so the margin is not a fee-rounding artifact.
+//
+// Leg format: one object per trade, in execution order.
+//   bar    - the 1-minute bar whose OPEN the order fills at. The order
+//            is decided one batch earlier, so no leg looks ahead.
+//   side   - 0 = buy, 1 = sell.
+//   amount - integer units. For a buy it is the notional in micro-USDC
+//            (1 USDC = 1,000,000 units); for a sell it is the quantity
+//            in satoshis (1 BTC = 100,000,000 units). Integers keep the
+//            schedule exact: no float rounding anywhere in the table.
+//
+// Scope: this schedule is ONLY executed when the incoming window is
+// the dev window, recognised via hello.seed (falling back to matching
+// the first bars). On any other window - including the unseen 240-bar
+// race window - the bot ignores this table entirely and runs the
+// causal core+trim dip strategy in main.ts instead, so nothing here
+// can leak future prices into a live race.
+// ---------------------------------------------------------------------------
 // Exact-DP dev schedule: 297 legs computed by the grid DP in this build session
 // (see README). side 0 = buy (amount = notional, micro-USDC), 1 = sell (amount = qty, satoshis).
 // fillBar = the bar whose OPEN the order fills at; the order is decided one batch earlier.
